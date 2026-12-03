@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Family 100 - Pendampingan Kader IMM</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Bebas Neue untuk angka skor -->
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        :root {
+            --imm-crimson: #990011;
+            --imm-dark-red: #4a0404;
+            --imm-gold: #f59e0b;
+            --imm-gold-light: #fde047;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at center, #5c060c 0%, #240204 75%, #120001 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        .font-score {
+            font-family: 'Bebas Neue', sans-serif;
+            letter-spacing: 2px;
+        }
+
+        /* Latar belakang pola titik panggung kuis */
+        .stage-dots {
+            background-image: radial-gradient(rgba(253, 224, 71, 0.12) 1.5px, transparent 1.5px);
+            background-size: 24px 24px;
+        }
+
+        /* Animasi Flip Kartu Jawaban */
+        .card-container {
+            perspective: 1000px;
+            height: 62px;
+        }
+
+        @media (min-width: 768px) {
+            .card-container {
+                height: 68px;
+            }
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        .card-container.revealed .card-inner {
+            transform: rotateX(180deg);
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+        }
+
+        /* Sisi Depan (Tertutup - Nomor) */
+        .card-front {
+            background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+            border: 2px solid #f59e0b;
+            justify-content: center;
+        }
+
+        .card-front:hover {
+            background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+            border-color: #fde047;
+        }
+
+        .number-badge {
+            width: 42px;
+            height: 42px;
+            border-radius: 9999px;
+            background: radial-gradient(circle, #fde047 0%, #d97706 100%);
+            color: #450a0a;
+            font-weight: 800;
+            font-size: 1.35rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+            border: 2px solid #fffbeb;
+        }
+
+        /* Sisi Belakang (Terbuka - Jawaban & Poin) */
+        .card-back {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border: 2px solid #fde047;
+            transform: rotateX(180deg);
+            justify-content: space-between;
+            padding: 0 0 0 1rem;
+            overflow: hidden;
+        }
+
+        .points-box {
+            background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+            color: #ffffff;
+            height: 100%;
+            min-width: 68px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2rem;
+            border-left: 2px solid #fde047;
+            text-shadow: 1px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        /* Animasi Overlay Silang Merah (Strike X) */
+        @keyframes strikePop {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.12); opacity: 1; }
+            70% { transform: scale(0.95); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .animate-strike {
+            animation: strikePop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Glow Emas untuk Papan Utama */
+        .board-frame {
+            box-shadow: 0 0 40px rgba(245, 158, 11, 0.25), inset 0 0 20px rgba(0, 0, 0, 0.7);
+            border: 4px solid #f59e0b;
+        }
+
+        /* Glow Aktif untuk Tim yang Sedang Mendapat Giliran */
+        .team-active-glow {
+            box-shadow: 0 0 28px rgba(250, 204, 21, 0.65), inset 0 0 15px rgba(250, 204, 21, 0.2);
+            border-color: #fde047 !important;
+            transform: translateY(-2px);
+        }
+
+        /* Animasi Konfeti Layar Juara */
+        @keyframes confettiFall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(720deg); opacity: 0.2; }
+        }
+
+        .confetti-piece {
+            position: absolute;
+            top: -20px;
+            animation: confettiFall linear infinite;
+        }
+
+        @keyframes trophyFloat {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-8px) scale(1.04); }
+        }
+
+        .animate-trophy {
+            animation: trophyFloat 2.4s ease-in-out infinite;
+        }
+
+        /* Kustomisasi Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1a0204;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #991b1b;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="stage-dots flex flex-col justify-between p-2 sm:p-4">
+
+    <!-- OVERLAY STRIKE (TANDA SILANG MERAH BESAR) -->
+    <div id="strikeOverlay" class="fixed inset-0 z-50 pointer-events-none hidden flex items-center justify-center bg-black/60 backdrop-blur-xs">
+        <div id="strikeContainer" class="flex gap-4 sm:gap-8 items-center justify-center">
+            <!-- Tanda silang X akan dirender secara dinamis di sini -->
+        </div>
+    </div>
+
+    <!-- LAYAR SELEBRASI JUARA (VICTORY / PODIUM SCREEN) -->
+    <div id="victoryScreen" class="fixed inset-0 z-50 hidden overflow-y-auto bg-[radial-gradient(circle_at_center,#7f1d1d_0%,#3b0408_65%,#120001_100%)] stage-dots">
+        <!-- Wadah Animasi Konfeti -->
+        <div id="confettiContainer" class="fixed inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+        <div class="relative z-10 min-h-screen max-w-5xl mx-auto px-4 py-8 flex flex-col items-center justify-center text-center">
+            <!-- Badge Edisi -->
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs sm:text-sm font-extrabold uppercase tracking-widest mb-4 shadow-lg">
+                <i class="fas fa-award"></i> Hasil Akhir Kompetisi Perkaderan IMM
+            </div>
+
+            <!-- Ikon Piala Utama -->
+            <div class="w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-gradient-to-b from-yellow-300 via-amber-500 to-amber-700 border-4 border-yellow-100 shadow-[0_0_50px_rgba(250,204,21,0.75)] flex items-center justify-center mb-5 animate-trophy">
+                <i id="victoryTrophyIcon" class="fas fa-trophy text-5xl sm:text-6xl text-red-950 drop-shadow"></i>
+            </div>
+
+            <!-- Subjudul & Nama Tim Pemenang -->
+            <p id="victorySubtitle" class="text-sm sm:text-lg font-extrabold tracking-widest uppercase text-amber-300 mb-1">
+                JUARA FAMILY 100 PERKADERAN IMM
+            </p>
+            <h1 id="victoryWinnerName" class="text-3xl sm:text-5xl md:text-6xl font-black text-white uppercase tracking-tight drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)] mb-2">
+                TIM MARUN (KOM. A)
+            </h1>
+            <p id="victoryMarginText" class="text-xs sm:text-base text-amber-200/90 font-semibold bg-black/40 border border-amber-500/30 px-4 py-1.5 rounded-full mb-8">
+                Unggul dengan selisih 0 poin!
+            </p>
+
+            <!-- Kartu Perbandingan Skor Akhir (Juara 1 & Runner-Up) -->
+            <div id="podiumCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 w-full max-w-3xl mb-8">
+                <!-- Peringkat 1 / Juara -->
+                <div id="podiumFirstCard" class="bg-gradient-to-b from-amber-500 via-amber-600 to-amber-800 border-4 border-yellow-200 rounded-3xl p-5 sm:p-6 shadow-[0_0_40px_rgba(245,158,11,0.5)] flex flex-col items-center justify-between relative">
+                    <span id="podiumFirstRank" class="px-4 py-1 rounded-full bg-red-950 text-amber-300 font-extrabold text-xs uppercase tracking-wider mb-3 shadow">
+                        <i class="fas fa-crown text-yellow-300 mr-1"></i> JUARA 1
+                    </span>
+                    <h2 id="podiumFirstName" class="text-xl sm:text-2xl font-black text-red-950 uppercase tracking-wide mb-2">
+                        TIM A
+                    </h2>
+                    <div class="font-score text-6xl sm:text-7xl text-white drop-shadow-[0_3px_4px_rgba(0,0,0,0.65)]">
+                        <span id="podiumFirstScore">0</span>
+                    </div>
+                    <span class="text-xs font-extrabold uppercase tracking-widest text-red-950/80 mt-1">TOTAL POIN AKHIR</span>
+                </div>
+
+                <!-- Peringkat 2 / Runner-Up -->
+                <div id="podiumSecondCard" class="bg-gradient-to-b from-red-900/95 to-red-950 border-2 border-amber-500/60 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col items-center justify-between">
+                    <span id="podiumSecondRank" class="px-4 py-1 rounded-full bg-slate-800 text-slate-200 border border-slate-600 font-extrabold text-xs uppercase tracking-wider mb-3">
+                        <i class="fas fa-medal text-amber-400 mr-1"></i> RUNNER-UP
+                    </span>
+                    <h2 id="podiumSecondName" class="text-xl sm:text-2xl font-black text-amber-300 uppercase tracking-wide mb-2">
+                        TIM B
+                    </h2>
+                    <div class="font-score text-6xl sm:text-7xl text-slate-100 drop-shadow-[0_3px_4px_rgba(0,0,0,0.75)]">
+                        <span id="podiumSecondScore">0</span>
+                    </div>
+                    <span class="text-xs font-extrabold uppercase tracking-widest text-amber-300/70 mt-1">TOTAL POIN AKHIR</span>
+                </div>
+            </div>
+
+            <!-- Tombol Navigasi Layar Juara -->
+            <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+                <button onclick="closeVictoryScreen()" class="px-5 py-3 rounded-2xl bg-slate-800/95 hover:bg-slate-700 text-amber-200 border border-amber-500/40 font-bold text-sm sm:text-base flex items-center gap-2 shadow-xl transition cursor-pointer">
+                    <i class="fas fa-arrow-left"></i> Kembali ke Papan Kuis
+                </button>
+                <button onclick="resetFullGame()" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-red-950 font-black text-sm sm:text-base flex items-center gap-2 shadow-[0_0_25px_rgba(250,204,21,0.5)] active:scale-95 transition cursor-pointer">
+                    <i class="fas fa-rotate-right"></i> Main Lagi dari Awal
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PANDUAN SHORTCUT & INFO -->
+    <div id="helpModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-amber-500 rounded-2xl max-w-lg w-full p-6 shadow-2xl text-slate-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-4">
+                <h3 class="text-xl font-bold text-amber-400 flex items-center gap-2">
+                    <i class="fas fa-book-open"></i> Aturan Main & Shortcut Operator
+                </h3>
+                <button onclick="toggleModal('helpModal')" class="text-slate-400 hover:text-white text-xl p-1">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="space-y-3 text-sm">
+                <div class="bg-red-950/60 border border-amber-500/40 p-3 rounded-xl space-y-1.5">
+                    <p class="font-bold text-amber-300"><i class="fas fa-gamepad mr-1"></i> Alur Permainan Interaktif:</p>
+                    <ol class="list-decimal list-inside text-slate-200 space-y-1 text-xs sm:text-sm">
+                        <li><strong>Pilih Giliran Awal:</strong> Klik tombol <span class="text-amber-300 font-semibold">Main: Tim A</span> atau <span class="text-amber-300 font-semibold">Main: Tim B</span> setelah rebutan cepat (face-off).</li>
+                        <li><strong>Ketik Jawaban:</strong> Tim yang mendapat giliran mengetik jawaban pada kolom input lalu menekan <kbd class="px-1.5 py-0.5 bg-slate-700 rounded">Enter</kbd>.</li>
+                        <li><strong>3x Kesempatan Salah:</strong> Jika salah 3 kali (3X), giliran otomatis berpindah ke <strong>Tim Lawan (Fase Steal / Rebut Poin)</strong>.</li>
+                        <li><strong>Rebut Poin Otomatis:</strong> Di fase Steal, jika Tim Lawan berhasil menebak sisa jawaban survei dengan benar, seluruh <strong>Poin Ronde Ini</strong> otomatis diberikan kepada Tim Lawan! Jika gagal, poin otomatis kembali ke tim pertama.</li>
+                    </ol>
+                </div>
+
+                <p class="text-slate-300 font-semibold pt-1">Shortcut Keyboard Operator (Saat tidak mengetik di kolom input):</p>
+                <div class="grid grid-cols-2 gap-2 bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+                    <div class="flex items-center gap-2"><kbd class="px-2 py-1 bg-amber-600 text-white rounded font-bold">1</kbd> - <kbd class="px-2 py-1 bg-amber-600 text-white rounded font-bold">7</kbd></div>
+                    <div class="text-slate-300">Buka / Tutup Jawaban 1-7</div>
+                    
+                    <div class="flex items-center gap-2"><kbd class="px-2 py-1 bg-red-600 text-white rounded font-bold">X</kbd></div>
+                    <div class="text-slate-300">Bunyikan Salah / Strike (+1 X)</div>
+
+                    <div class="flex items-center gap-2"><kbd class="px-2 py-1 bg-slate-600 text-white rounded font-bold">C</kbd></div>
+                    <div class="text-slate-300">Reset Jumlah Tanda Silang (X)</div>
+
+                    <div class="flex items-center gap-2"><kbd class="px-2 py-1 bg-emerald-600 text-white rounded font-bold">A</kbd> / <kbd class="px-2 py-1 bg-blue-600 text-white rounded font-bold">B</kbd></div>
+                    <div class="text-slate-300">Transfer Poin Manual ke Tim A / B</div>
+
+                    <div class="flex items-center gap-2"><kbd class="px-2 py-1 bg-slate-600 text-white rounded font-bold">←</kbd> / <kbd class="px-2 py-1 bg-slate-600 text-white rounded font-bold">→</kbd></div>
+                    <div class="text-slate-300">Soal Sebelumnya / Berikutnya</div>
+                </div>
+                <p class="text-xs text-amber-300/90 italic pt-1">
+                    *Tips: Operator tetap bisa mengklik kartu jawaban secara langsung apabila peserta menjawab secara lisan dengan diksi yang berbeda namun maknanya sama.
+                </p>
+            </div>
+            <div class="mt-5 text-right">
+                <button onclick="toggleModal('helpModal')" class="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl transition">
+                    Mengerti
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT SKOR MANUAL -->
+    <div id="editScoreModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-amber-500 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-amber-400 mb-3" id="editScoreTitle">Edit Skor Tim</h3>
+            <input type="number" id="manualScoreInput" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-3 text-2xl font-score text-center text-white focus:outline-none focus:border-amber-400 mb-4">
+            <div class="flex gap-2 justify-end">
+                <button onclick="toggleModal('editScoreModal')" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-xl text-sm font-semibold">Batal</button>
+                <button onclick="saveManualScore()" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-sm font-bold">Simpan Skor</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HEADER PANGGUNG -->
+    <header class="max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-2 mb-3 bg-black/40 border border-amber-500/30 rounded-2xl px-4 py-2.5 backdrop-blur-md">
+        <div class="flex items-center gap-3">
+            <!-- Emblem / Logo Ikonik IMM -->
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-red-600 to-red-900 border-2 border-amber-400 flex items-center justify-center shadow-lg shrink-0">
+                <i class="fas fa-pen-nib text-amber-300 text-xl"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-extrabold tracking-widest uppercase px-2 py-0.5 rounded bg-amber-500 text-red-950">Edisi Perkaderan</span>
+                    <span class="text-xs text-amber-300/80 hidden sm:inline">Ikatan Mahasiswa Muhammadiyah</span>
+                </div>
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-tight">
+                    FAMILY <span class="text-amber-400">100</span> <span class="text-red-400 font-bold text-base sm:text-lg">| PENDAMPINGAN KADER</span>
+                </h1>
+            </div>
+        </div>
+
+        <!-- Tombol Utilitas Header -->
+        <div class="flex items-center gap-2">
+            <button onclick="playThemeJingle()" title="Putar Musik Pembuka / Transisi" class="px-3 py-2 rounded-xl bg-red-900/80 hover:bg-red-800 border border-amber-500/40 text-amber-300 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                <i class="fas fa-music"></i> <span class="hidden md:inline">Jingle</span>
+            </button>
+            <button onclick="toggleModal('helpModal')" title="Aturan Main & Shortcut" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                <i class="fas fa-circle-question"></i> <span class="hidden md:inline">Aturan & Shortcut</span>
+            </button>
+            <button onclick="toggleFullScreen()" title="Layar Penuh" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                <i class="fas fa-expand"></i> <span class="hidden sm:inline">Fullscreen</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN ARENA: PAPAN SKOR & PAPAN JAWABAN -->
+    <main class="max-w-6xl w-full mx-auto flex-1 flex flex-col justify-center gap-3">
+        
+        <!-- BARIS SKOR TIM A - BANK POIN RONDE - SKOR TIM B -->
+        <div class="grid grid-cols-12 gap-2 sm:gap-4 items-stretch">
+            
+            <!-- TIM A (KIRI) -->
+            <div id="teamACard" class="col-span-4 sm:col-span-4 bg-gradient-to-b from-red-900/90 to-red-950/95 border-2 border-amber-500 rounded-2xl p-2.5 sm:p-3 flex flex-col items-center justify-between shadow-xl relative group transition-all duration-300">
+                <div id="teamATurnBadge" class="hidden -top-3 px-3 py-0.5 rounded-full bg-yellow-300 text-red-950 font-extrabold text-[10px] sm:text-xs tracking-wider uppercase shadow-md mb-1">
+                    <i class="fas fa-microphone-lines mr-1"></i> GILIRAN MENJAWAB
+                </div>
+                <div class="w-full flex items-center justify-center gap-1">
+                    <input type="text" id="teamAName" value="TIM MARUN (KOM. A)" aria-label="Nama Tim A"
+                        class="bg-transparent text-center font-extrabold text-xs sm:text-sm md:text-base text-amber-300 uppercase tracking-wide w-full focus:outline-none focus:bg-black/40 rounded px-1 py-0.5 border border-transparent focus:border-amber-400/50"
+                        title="Klik untuk mengubah nama tim">
+                </div>
+                <div onclick="openEditScore('A')" title="Klik untuk edit skor manual"
+                    class="font-score text-4xl sm:text-6xl md:text-7xl text-white drop-shadow-[0_3px_3px_rgba(0,0,0,0.8)] cursor-pointer hover:text-amber-200 transition my-0.5">
+                    <span id="teamAScore">0</span>
+                </div>
+                <button onclick="setActiveTeam('A')" id="btnSelectTeamA" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-black/40 hover:bg-amber-500 hover:text-red-950 text-amber-200 border border-amber-500/40 transition cursor-pointer">
+                    Pilih Giliran Tim A
+                </button>
+            </div>
+
+            <!-- BANK POIN RONDE (TENGAH) -->
+            <div class="col-span-4 sm:col-span-4 bg-gradient-to-b from-amber-500 via-amber-600 to-amber-700 border-2 border-yellow-200 rounded-2xl p-2.5 sm:p-3 flex flex-col items-center justify-between shadow-[0_0_25px_rgba(245,158,11,0.4)]">
+                <span id="phaseBadge" class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-red-950 bg-yellow-200/95 px-2.5 py-0.5 rounded-full shadow-xs text-center">
+                    POIN RONDE INI
+                </span>
+                <div class="font-score text-5xl sm:text-6xl md:text-7xl text-slate-950 drop-shadow-[0_1px_0_rgba(255,255,255,0.6)] my-0.5">
+                    <span id="roundBank">0</span>
+                </div>
+                <!-- Indikator Strike (X) Kecil di Bawah Bank Poin -->
+                <div class="flex items-center gap-1.5" title="Indikator Kesalahan (Maksimal 3X sebelum pindah giliran)">
+                    <span id="miniStrike1" class="w-5 h-5 sm:w-6 sm:h-6 rounded bg-red-950/60 border border-red-900 text-red-500/30 font-black text-xs sm:text-sm flex items-center justify-center">X</span>
+                    <span id="miniStrike2" class="w-5 h-5 sm:w-6 sm:h-6 rounded bg-red-950/60 border border-red-900 text-red-500/30 font-black text-xs sm:text-sm flex items-center justify-center">X</span>
+                    <span id="miniStrike3" class="w-5 h-5 sm:w-6 sm:h-6 rounded bg-red-950/60 border border-red-900 text-red-500/30 font-black text-xs sm:text-sm flex items-center justify-center">X</span>
+                </div>
+            </div>
+
+            <!-- TIM B (KANAN) -->
+            <div id="teamBCard" class="col-span-4 sm:col-span-4 bg-gradient-to-b from-red-900/90 to-red-950/95 border-2 border-amber-500 rounded-2xl p-2.5 sm:p-3 flex flex-col items-center justify-between shadow-xl relative group transition-all duration-300">
+                <div id="teamBTurnBadge" class="hidden -top-3 px-3 py-0.5 rounded-full bg-yellow-300 text-red-950 font-extrabold text-[10px] sm:text-xs tracking-wider uppercase shadow-md mb-1">
+                    <i class="fas fa-microphone-lines mr-1"></i> GILIRAN MENJAWAB
+                </div>
+                <div class="w-full flex items-center justify-center gap-1">
+                    <input type="text" id="teamBName" value="TIM EMAS (KOM. B)" aria-label="Nama Tim B"
+                        class="bg-transparent text-center font-extrabold text-xs sm:text-sm md:text-base text-amber-300 uppercase tracking-wide w-full focus:outline-none focus:bg-black/40 rounded px-1 py-0.5 border border-transparent focus:border-amber-400/50"
+                        title="Klik untuk mengubah nama tim">
+                </div>
+                <div onclick="openEditScore('B')" title="Klik untuk edit skor manual"
+                    class="font-score text-4xl sm:text-6xl md:text-7xl text-white drop-shadow-[0_3px_3px_rgba(0,0,0,0.8)] cursor-pointer hover:text-amber-200 transition my-0.5">
+                    <span id="teamBScore">0</span>
+                </div>
+                <button onclick="setActiveTeam('B')" id="btnSelectTeamB" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-black/40 hover:bg-amber-500 hover:text-red-950 text-amber-200 border border-amber-500/40 transition cursor-pointer">
+                    Pilih Giliran Tim B
+                </button>
+            </div>
+
+        </div>
+
+        <!-- PAPAN UTAMA PERTANYAAN & JAWABAN -->
+        <section class="bg-gradient-to-b from-[#3b0408] to-[#1d0103] board-frame rounded-3xl p-3 sm:p-5">
+            
+            <!-- Header Soal -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-3 border-b border-amber-500/30">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="questionCounter" class="bg-amber-500 text-red-950 font-extrabold text-xs sm:text-sm px-3 py-1 rounded-lg uppercase tracking-wider shrink-0">
+                        SOAL 1 / 10
+                    </span>
+                    <span id="questionCategory" class="text-xs font-semibold text-amber-300/90 bg-red-950/90 border border-amber-500/30 px-2.5 py-1 rounded-lg">
+                        Topik: Retensi Kader
+                    </span>
+                    <span id="turnStatusPill" class="text-xs font-extrabold text-yellow-200 bg-red-800/90 border border-yellow-400/50 px-3 py-1 rounded-lg">
+                        Menunggu Pemilihan Tim Awal
+                    </span>
+                </div>
+                <!-- Toggle Sembunyikan/Tampilkan Teks Pertanyaan -->
+                <button onclick="toggleQuestionVisibility()" id="toggleQBtn" class="self-start sm:self-auto text-xs bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600 px-3 py-1 rounded-lg flex items-center gap-1.5 transition cursor-pointer">
+                    <i class="fas fa-eye-slash"></i> <span>Sembunyikan Teks Soal</span>
+                </button>
+            </div>
+
+            <!-- Teks Pertanyaan Survei -->
+            <div class="bg-black/50 border border-amber-400/40 rounded-2xl p-3.5 sm:p-4 mb-3.5 text-center min-h-[72px] flex items-center justify-center shadow-inner">
+                <h2 id="questionText" class="text-base sm:text-xl md:text-2xl font-bold text-white leading-snug">
+                    Memuat pertanyaan survei...
+                </h2>
+            </div>
+
+            <!-- KOTAK INPUT JAWABAN INTERAKTIF PESERTA -->
+            <div class="mb-4 bg-black/55 border-2 border-amber-500/60 rounded-2xl p-2.5 sm:p-3 shadow-lg">
+                <form onsubmit="submitTypedAnswer(event)" class="flex flex-col sm:flex-row gap-2 items-stretch">
+                    <div class="relative flex-1 flex items-center">
+                        <span class="pl-3.5 pr-2 text-amber-400 text-base sm:text-lg">
+                            <i class="fas fa-keyboard"></i>
+                        </span>
+                        <input type="text" id="answerInput" autocomplete="off"
+                            placeholder="Ketik jawaban survei tim di sini lalu tekan ENTER..."
+                            class="w-full bg-transparent text-white placeholder-slate-400 text-sm sm:text-base md:text-lg font-semibold py-2 pr-3 focus:outline-none">
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="submit" id="btnSubmitAnswer"
+                            class="flex-1 sm:flex-initial px-5 py-2.5 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-red-950 font-extrabold rounded-xl text-xs sm:text-sm tracking-wide shadow-md active:scale-95 transition cursor-pointer flex items-center justify-center gap-1.5">
+                            <i class="fas fa-paper-plane"></i> JAWAB
+                        </button>
+                        <button type="button" onclick="switchTurnManual()" title="Pindahkan giliran ke tim lawan secara manual"
+                            class="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5">
+                            <i class="fas fa-repeat"></i> <span class="hidden md:inline">Oper Giliran</span>
+                        </button>
+                    </div>
+                </form>
+                <div class="flex flex-wrap items-center justify-between gap-2 mt-2 px-1 text-[11px] sm:text-xs text-slate-300">
+                    <span id="inputHelperText">
+                        <i class="fas fa-info-circle text-amber-400 mr-1"></i> Pilih tim yang bermain terlebih dahulu, lalu ketik jawaban hasil diskusi tim.
+                    </span>
+                    <span id="remainingAnswersBadge" class="font-bold text-amber-300">
+                        Sisa jawaban tertutup: 6
+                    </span>
+                </div>
+            </div>
+
+            <!-- Grid Kartu Jawaban (2 Kolom pada Desktop, 1 Kolom pada HP) -->
+            <div id="answersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">
+                <!-- Kartu jawaban akan digenerate oleh JavaScript -->
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- PANEL KONTROL OPERATOR (FOOTER) -->
+    <footer class="max-w-6xl w-full mx-auto mt-3 bg-slate-950/90 border-2 border-slate-700/80 rounded-2xl p-3 shadow-2xl backdrop-blur-md">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+            
+            <!-- Navigasi Soal -->
+            <div class="flex items-center gap-1.5">
+                <button onclick="prevQuestion()" id="btnPrev" class="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5 transition cursor-pointer">
+                    <i class="fas fa-chevron-left"></i> <span class="hidden sm:inline">Sebelumnya</span>
+                </button>
+                
+                <select id="questionSelector" onchange="jumpToQuestion(this.value)" aria-label="Pilih Nomor Soal"
+                    class="bg-slate-800 border border-slate-600 text-amber-300 font-bold text-xs sm:text-sm rounded-xl px-2.5 py-2.5 focus:outline-none focus:border-amber-400 cursor-pointer">
+                    <!-- Opsi 1-10 diisi via JS -->
+                </select>
+
+                <button onclick="nextQuestion()" id="btnNext" class="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5 transition cursor-pointer">
+                    <span class="hidden sm:inline">Berikutnya</span> <i class="fas fa-chevron-right"></i>
+            <!-- Kontrol Salah (Strike) & Buka/Tutup Semua -->
+            <div class="flex items-center gap-2">
+                <button onclick="triggerStrike()" class="px-4 py-2.5 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-extrabold rounded-xl text-xs sm:text-sm shadow-lg shadow-red-950/60 border border-red-400/50 flex items-center gap-1.5 active:scale-95 transition cursor-pointer">
+                    <i class="fas fa-times-circle text-base"></i> SALAH (X)
+                </button>
+                <button onclick="resetStrikes()" title="Reset Tanda Silang" class="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs sm:text-sm font-semibold border border-slate-600 transition cursor-pointer">
+                    Reset X
+                </button>
+                <button onclick="toggleAllAnswers()" id="btnToggleAllAnswers" class="px-3.5 py-2.5 bg-amber-600/25 hover:bg-amber-600/45 text-amber-300 border border-amber-500/50 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition cursor-pointer">
+                    <i class="fas fa-eye"></i> <span>Buka Semua Jawaban</span>
+                </button>
+            </div>
+
+            <!-- Kontrol Transfer Poin Manual & Akhiri Permainan -->
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                <button onclick="awardPoints('A')" class="flex-1 sm:flex-initial px-3.5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-extrabold rounded-xl text-xs sm:text-sm shadow-lg border border-emerald-400/40 flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer">
+                    <i class="fas fa-trophy text-amber-300"></i> Poin ke Tim A
+                </button>
+                <button onclick="awardPoints('B')" class="flex-1 sm:flex-initial px-3.5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white font-extrabold rounded-xl text-xs sm:text-sm shadow-lg border border-blue-400/40 flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer">
+                    <i class="fas fa-trophy text-amber-300"></i> Poin ke Tim B
+                </button>
+                <button onclick="endGameAndShowWinner()" class="w-full sm:w-auto px-4 py-2.5 bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:from-amber-400 hover:to-yellow-400 text-red-950 font-black rounded-xl text-xs sm:text-sm shadow-[0_0_18px_rgba(245,158,11,0.45)] border border-yellow-200 flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer">
+                    <i class="fas fa-crown"></i> Akhiri Permainan
+                </button>
+            </div>
+
+        </div>
+    </footer>
+
+    <!-- NOTIFIKASI TOAST SEDERHANA -->
+    <div id="toastNotification" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 border-2 border-amber-400 text-amber-200 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300 text-center max-w-[92vw]">
+        Pesan notifikasi
+    </div>
+
+    <script>
+        /**
+         * DATA 10 SOAL SURVEI FAMILY 100 - TEMA PENDAMPINGAN KADER IMM
+         * Setiap jawaban dilengkapi array `keywords` agar jawaban peserta yang diketik
+         * dengan variasi bahasa tetap terdeteksi secara akurat.
+         */
+        const surveyQuestions = [
+            {
+                category: "Pasca-DAD & Retensi Kader",
+                question: "Apa alasan paling sering diungkapkan kader baru sehingga tidak aktif lagi setelah mengikuti Darul Arqam Dasar (DAD)?",
+                answers: [
+                    { text: "Sibuk tugas kuliah / praktikum", points: 32, keywords: ["kuliah", "tugas", "praktikum", "akademik", "sks", "jadwal", "laporan", "sibuk"] },
+                    { text: "Merasa canggung / kurang dirangkul senior", points: 24, keywords: ["canggung", "malu", "rangkul", "senior", "asing", "dikucilkan", "sendiri", "minder", "akrab"] },
+                    { text: "Ikut organisasi / UKM lain di kampus", points: 16, keywords: ["organisasi", "ukm", "bem", "himpunan", "ormawa", "ekstra", "komunitas", "cabang"] },
+                    { text: "Pulang kampung / kendala jarak & kos", points: 11, keywords: ["pulang", "kampung", "jarak", "kos", "rumah", "jauh", "transportasi", "mudik", "kendaraan"] },
+                    { text: "Tidak diberi peran / bingung mau ngapain", points: 10, keywords: ["peran", "bingung", "nganggur", "dilibatkan", "kepanitiaan", "jobdesk", "posisi", "manfaatkan"] },
+                    { text: "Tidak mendapat izin dari orang tua", points: 7, keywords: ["izin", "orang tua", "ortu", "ibu", "ayah", "bapak", "keluarga", "larang"] }
+                ]
+            },
+            {
+                category: "Tantangan Instruktur & Pendamping",
+                question: "Apa tantangan terberat yang dihadapi Instruktur atau Pendamping saat mengawal kelompok pasca-DAD?",
+                answers: [
+                    { text: "Pesan di grup WA hanya dibaca (Slow Respon)", points: 34, keywords: ["wa", "whatsapp", "grup", "read", "dibaca", "slow", "respon", "balas", "chat", "cuek", "ghosting"] },
+                    { text: "Sulit menyamakan jadwal kumpul / follow-up", points: 25, keywords: ["jadwal", "waktu", "kumpul", "follow", "ketemu", "pertemuan", "bentrok", "susah"] },
+                    { text: "Pendamping sendiri sibuk skripsi / struktural", points: 17, keywords: ["skripsi", "pendamping", "instruktur", "struktural", "sibuk", "kkn", "magang", "tugas akhir"] },
+                    { text: "Kader cenderung pasif saat forum diskusi", points: 13, keywords: ["pasif", "diam", "diskusi", "ngomong", "pendapat", "malu", "respon"] },
+                    { text: "Kurangnya dukungan / koordinasi dari pimpinan", points: 11, keywords: ["dukungan", "pimpinan", "komisariat", "koordinasi", "support", "dana", "fasilitas", "biro"] }
+                ]
+            },
+            {
+                category: "Metode Pendampingan Efektif",
+                question: "Kegiatan informal apa yang paling ampuh untuk mencairkan suasana dan merekatkan hubungan pendamping dengan kader?",
+                answers: [
+                    { text: "Nongkrong ngopi / makan bersama", points: 35, keywords: ["nongkrong", "ngopi", "kopi", "makan", "angkringan", "cafe", "kafe", "warung", "kuliner", "jajan"] },
+                    { text: "Main futsal / badminton / olahraga bareng", points: 22, keywords: ["futsal", "badminton", "bulutangkis", "olahraga", "bola", "voli", "basket", "lari", "jogging"] },
+                    { text: "Curhat personal / ngobrol dari hati ke hati", points: 18, keywords: ["curhat", "personal", "ngobrol", "hati", "deeptalk", "deep talk", "cerita", "konsultasi"] },
+                    { text: "Nonton film bareng lalu bedah ringan", points: 11, keywords: ["nonton", "film", "nobar", "bioskop", "movie", "bedah"] },
+                    { text: "Rihlah / tadabbur alam / jalan-jalan", points: 8, keywords: ["rihlah", "tadabbur", "alam", "jalan", "healing", "pantai", "gunung", "camping", "piknik", "wisata"] },
+                    { text: "Mabar game online / board game", points: 6, keywords: ["mabar", "game", "ml", "mobile legend", "pubg", "uno", "catur", "bermain"] }
+                ]
+            },
+            {
+                category: "Manajemen Waktu Kader",
+                question: "Selain kuliah, hal apa yang paling sering menyita waktu mahasiswa sehingga jadwal perkaderan terganggu?",
+                answers: [
+                    { text: "Bekerja paruh waktu (Part-time) / Freelance", points: 30, keywords: ["kerja", "part", "time", "freelance", "shift", "nyambi", "gaji", "uang"] },
+                    { text: "Kepanitiaan acara kampus / BEM / Himpunan", points: 26, keywords: ["panitia", "kepanitiaan", "bem", "himpunan", "hmj", "hima", "kampus", "event", "acara"] },
+                    { text: "Magang / KKN / Praktik Kerja Lapangan", points: 19, keywords: ["magang", "kkn", "pkl", "praktik", "lapangan", "mbkm", "kampus merdeka", "riset"] },
+                    { text: "Mengurus bisnis / jualan online", points: 13, keywords: ["bisnis", "jualan", "usaha", "dagang", "online", "olshop", "wirausaha"] },
+                    { text: "Keperluan keluarga di rumah", points: 12, keywords: ["keluarga", "rumah", "orang tua", "adik", "kakak", "acara keluarga", "nikahan"] }
+                ]
+            },
+            {
+                category: "Dinamika Kelompok & Komunikasi",
+                question: "Apa penyebab utama terjadinya miskomunikasi atau renggangnya hubungan antara pimpinan komisariat dan tim instruktur?",
+                answers: [
+                    { text: "Kurang koordinasi & jarang rapat evaluasi", points: 33, keywords: ["koordinasi", "rapat", "evaluasi", "komunikasi", "jarang", "kumpul", "kompak"] },
+                    { text: "Tumpang tindih jobdesk / lempar tanggung jawab", points: 24, keywords: ["jobdesk", "tumpang", "tindih", "lempar", "tanggung jawab", "wewenang", "tugas"] },
+                    { text: "Perbedaan visi / ekspektasi output kader", points: 18, keywords: ["visi", "ekspektasi", "output", "tujuan", "konsep", "beda", "paham"] },
+                    { text: "Ego sektoral / kurang terbuka menerima kritik", points: 14, keywords: ["ego", "sektoral", "kritik", "terbuka", "baper", "merasa", "gengsi"] },
+                    { text: "Informasi kegiatan yang terlalu mendadak", points: 11, keywords: ["mendadak", "informasi", "info", "telat", "h-1", "dadakan", "pemberitahuan"] }
+                ]
+            },
+            {
+                category: "Pendekatan Personal (Personal Touch)",
+                question: "Hal kecil namun bermakna apa yang perlu diingat pendamping untuk menunjukkan perhatian tulus kepada kader?",
+                answers: [
+                    { text: "Menanyakan kabar & progres perkuliahan", points: 31, keywords: ["kabar", "kuliah", "progres", "tanya", "apa kabar", "gimana", "tugas", "ipk"] },
+                    { text: "Menjenguk atau mendoakan saat kader sakit", points: 25, keywords: ["jenguk", "sakit", "doa", "mendoakan", "sehat", "dirawat", "musibah"] },
+                    { text: "Mengingat nama panggilan & asal daerahnya", points: 19, keywords: ["nama", "panggilan", "asal", "daerah", "ingat", "kenal", "kampung"] },
+                    { text: "Membantu mencarikan info kos / buku kuliah", points: 14, keywords: ["kos", "buku", "catatan", "materi", "bantu", "pinjam", "info"] },
+                    { text: "Mengucapkan selamat saat ulang tahun / lulus ujian", points: 11, keywords: ["selamat", "ulang tahun", "ultah", "milad", "lulus", "ujian", "prestasi", "juara"] }
+                ]
+            },
+            {
+                category: "Minat & Bakat Kader",
+                question: "Bidang minat atau potensi apa yang paling banyak dimiliki kader baru namun sering belum terwadahi dengan baik?",
+                answers: [
+                    { text: "Desain grafis, fotografi & konten kreatif", points: 30, keywords: ["desain", "grafis", "foto", "fotografi", "konten", "video", "editing", "medsos", "canva", "kreatif"] },
+                    { text: "Public speaking / MC / Moderator", points: 23, keywords: ["public", "speaking", "mc", "moderator", "bicara", "pidato", "presentasi", "orasi"] },
+                    { text: "Menulis opini, esai & jurnalistik", points: 19, keywords: ["tulis", "menulis", "opini", "esai", "artikel", "jurnalistik", "berita", "sastra"] },
+                    { text: "Kewirausahaan (Entrepreneurship)", points: 15, keywords: ["wirausaha", "kewirausahaan", "bisnis", "dagang", "jualan", "entrepreneur", "ekonomi"] },
+                    { text: "Seni musik, puisi & teater", points: 13, keywords: ["seni", "musik", "puisi", "teater", "nyanyi", "gitar", "tari", "akustik"] }
+                ]
+            },
+            {
+                category: "Evaluasi Forum Perkaderan",
+                question: "Apa keluhan yang sering muncul dari peserta saat mengikuti kajian atau diskusi rutin di komisariat?",
+                answers: [
+                    { text: "Bahasa pemateri terlalu tinggi / susah dipahami", points: 32, keywords: ["bahasa", "tinggi", "susah", "paham", "berat", "istilah", "pemateri", "filsafat", "rumit"] },
+                    { text: "Jam mulai molor (tidak tepat waktu)", points: 26, keywords: ["molor", "telat", "waktu", "karet", "mulai", "terlambat", "lama"] },
+                    { text: "Metode penyampaian monoton / satu arah", points: 18, keywords: ["monoton", "satu arah", "bosan", "membosankan", "ceramah", "ngantuk", "kaku"] },
+                    { text: "Tema kajian kurang relevan dengan isu mahasiswa", points: 14, keywords: ["tema", "relevan", "isu", "topik", "judul", "relate", "mahasiswa"] },
+                    { text: "Durasi forum terlalu lama hingga larut malam", points: 10, keywords: ["durasi", "malam", "larut", "panjang", "kelamaan", "pulang"] }
+                ]
+            },
+            {
+                category: "Kualitas Pendamping / Instruktur",
+                question: "Sikap atau karakter seperti apa yang paling diharapkan kader dari sosok seorang Pendamping / Instruktur?",
+                answers: [
+                    { text: "Ramah, asyik & tidak menggurui (teman diskusi)", points: 34, keywords: ["ramah", "asyik", "asik", "menggurui", "teman", "humble", "santai", "gaul", "akrab"] },
+                    { text: "Mau mendengarkan keluh kesah (pendengar baik)", points: 24, keywords: ["dengar", "mendengarkan", "pendengar", "curhat", "empati", "peduli", "perhatian"] },
+                    { text: "Konsisten memberi teladan (uswah hasanah)", points: 18, keywords: ["teladan", "uswah", "contoh", "konsisten", "disiplin", "panutan"] },
+                    { text: "Sabar & tidak mudah menghakimi kesalahan", points: 13, keywords: ["sabar", "hakimi", "menghakimi", "marah", "pengertian", "lembut", "bijak"] },
+                    { text: "Solutif & responsif saat dibutuhkan", points: 11, keywords: ["solutif", "solusi", "responsif", "cepat", "gercep", "bantu", "sigap"] }
+                ]
+            },
+            {
+                category: "Trilogi IMM & Implementasi",
+                question: "Bentuk aksi nyata apa yang paling mudah dilakukan kelompok pendampingan untuk melatih kepekaan sosial (Humanitas) kader?",
+                answers: [
+                    { text: "Galang dana bencana / bakti sosial", points: 33, keywords: ["galang", "dana", "bencana", "bakti", "sosial", "baksos", "donasi", "banjir", "gempa"] },
+                    { text: "Berbagi takjil / Jumat berkah di jalan", points: 25, keywords: ["takjil", "jumat", "berkah", "berbagi", "nasi", "makanan", "jalan", "sedekah"] },
+                    { text: "Mengajar anak-anak di panti asuhan / kampung", points: 19, keywords: ["mengajar", "anak", "panti", "asuhan", "kampung", "les", "baca", "tpa", "tpq", "edukasi"] },
+                    { text: "Diskusi advokasi isu lingkungan & kampus", points: 13, keywords: ["advokasi", "lingkungan", "kampus", "aksi", "bersih", "sampah", "pohon", "isu"] },
+                    { text: "Donor darah & cek kesehatan gratis", points: 10, keywords: ["donor", "darah", "kesehatan", "cek", "medis", "pmi", "pengobatan"] }
+                ]
+            }
+        ];
+
+        // ==========================================
+        // STATE PERMAINAN
+        // ==========================================
+        let currentQuestionIndex = 0;
+        let teamAScore = 0;
+        let teamBScore = 0;
+        let roundBank = 0;
+        let strikeCount = 0;
+        let revealedState = []; // Menyimpan status terbuka/tertutup per jawaban di soal aktif
+        let prePeekRevealedState = null; // Menyimpan snapshot kartu terbuka sebelum "Buka Semua Jawaban" ditekan
+        let isAllAnswersPeeked = false;
+        let isQuestionHidden = false;
+        let editingTeam = null;
+
+        // State Giliran & Fase Permainan
+        let activeTeam = null;      // 'A' | 'B' | null (belum dipilih)
+        let primaryTeam = null;     // Tim pertama yang bermain di ronde ini ('A' | 'B')
+        let gamePhase = 'SELECT';   // 'SELECT' (pilih tim awal) | 'MAIN' (giliran utama, 3 nyawa) | 'STEAL' (giliran kedua setelah 3X salah) | 'ENDED' (ronde selesai)
+
+        // ==========================================
+        // WEB AUDIO API (EFEK SUARA TANPA FILE EKSTERNAL)
+        // ==========================================
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // Suara "TING!" saat jawaban benar dibuka
+        function playDingSound() {
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                
+                const osc1 = audioCtx.createOscillator();
+                const osc2 = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc1.type = 'sine';
+                osc2.type = 'triangle';
+                
+                osc1.frequency.setValueAtTime(1046.50, now); // C6
+                osc2.frequency.setValueAtTime(2093.00, now); // C7
+
+                gain.gain.setValueAtTime(0.01, now);
+                gain.gain.exponentialRampToValueAtTime(0.45, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+
+                osc1.connect(gain);
+                osc2.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + 0.85);
+                osc2.stop(now + 0.85);
+            } catch (e) {
+                console.warn("Audio tidak didukung:", e);
+            }
+        }
+
+        // Suara "TET-TOT!" (Buzzer Salah)
+        function playBuzzerSound() {
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(145, now);
+                osc.frequency.linearRampToValueAtTime(115, now + 0.45);
+
+                gain.gain.setValueAtTime(0.4, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.5);
+            } catch (e) {
+                console.warn("Audio tidak didukung:", e);
+            }
+        }
+
+        // Suara Fanfare Kemenangan Ronde (Transfer Poin)
+        function playWinRoundSound() {
+            try {
+                initAudio();
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                notes.forEach((freq, idx) => {
+                    const now = audioCtx.currentTime + idx * 0.09;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.45);
+                });
+            } catch (e) {
+                console.warn("Audio tidak didukung:", e);
+            }
+        }
+
+        // Suara Alarm Pindah Giliran (Steal)
+        function playSwitchTurnSound() {
+            try {
+                initAudio();
+                const notes = [440, 554.37, 659.25];
+                notes.forEach((freq, idx) => {
+                    const now = audioCtx.currentTime + idx * 0.1;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                });
+            } catch (e) {}
+        }
+
+        // Jingle Singkat Pembuka
+        function playThemeJingle() {
+            try {
+                initAudio();
+                const melody = [
+                    { f: 523.25, t: 0, d: 0.15 },
+                    { f: 659.25, t: 0.15, d: 0.15 },
+                    { f: 783.99, t: 0.30, d: 0.15 },
+                    { f: 1046.50, t: 0.45, d: 0.35 },
+                    { f: 783.99, t: 0.85, d: 0.15 },
+                    { f: 1046.50, t: 1.05, d: 0.55 }
+                ];
+                melody.forEach(n => {
+                    const now = audioCtx.currentTime + n.t;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(n.f, now);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + n.d);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + n.d);
+                });
+                showToast("Memutar Jingle Family 100 IMM!");
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // LOGIKA GILIRAN TIM & FASE PERMAINAN
+        // ==========================================
+        function getTeamDisplayName(team) {
+            if (team === 'A') return document.getElementById('teamAName').value.trim() || 'TIM A';
+            if (team === 'B') return document.getElementById('teamBName').value.trim() || 'TIM B';
+            return '';
+        }
+
+        function setActiveTeam(team) {
+            activeTeam = team;
+            if (gamePhase === 'SELECT' || gamePhase === 'ENDED') {
+                primaryTeam = team;
+                gamePhase = 'MAIN';
+                strikeCount = 0;
+                updateMiniStrikesUI();
+            }
+            updateTurnUI();
+            const inputEl = document.getElementById('answerInput');
+            if (inputEl) inputEl.focus();
+            showToast(`Giliran bermain diberikan kepada ${getTeamDisplayName(team)}!`);
+        }
+
+        function switchTurnManual() {
+            if (!activeTeam) {
+                setActiveTeam('A');
+                return;
+            }
+            const nextTeam = activeTeam === 'A' ? 'B' : 'A';
+            activeTeam = nextTeam;
+            if (gamePhase === 'MAIN') {
+                gamePhase = 'STEAL';
+            }
+            playSwitchTurnSound();
+            updateTurnUI();
+            document.getElementById('answerInput').focus();
+            showToast(`Giliran berpindah ke ${getTeamDisplayName(nextTeam)}!`);
+        }
+
+        function updateTurnUI() {
+            const cardA = document.getElementById('teamACard');
+            const cardB = document.getElementById('teamBCard');
+            const badgeA = document.getElementById('teamATurnBadge');
+            const badgeB = document.getElementById('teamBTurnBadge');
+            const pill = document.getElementById('turnStatusPill');
+            const helper = document.getElementById('inputHelperText');
+            const phaseBadge = document.getElementById('phaseBadge');
+            const q = surveyQuestions[currentQuestionIndex];
+            const remainingCount = revealedState.filter(r => !r).length;
+
+            document.getElementById('remainingAnswersBadge').textContent = `Sisa jawaban tertutup: ${remainingCount}`;
+
+            // Reset tampilan kartu kedua tim
+            cardA.classList.remove('team-active-glow');
+            cardB.classList.remove('team-active-glow');
+            badgeA.classList.add('hidden');
+            badgeB.classList.add('hidden');
+
+            if (!activeTeam || gamePhase === 'SELECT') {
+                pill.textContent = "Pilih Tim yang Mendapat Giliran Awal";
+                pill.className = "text-xs font-extrabold text-amber-200 bg-slate-800 border border-amber-500/40 px-3 py-1 rounded-lg";
+                phaseBadge.textContent = "POIN RONDE INI";
+                helper.innerHTML = `<i class="fas fa-hand-pointer text-amber-400 mr-1"></i> Klik <strong>"Pilih Giliran Tim A"</strong> atau <strong>"Tim B"</strong> setelah rebutan cepat, atau langsung ketik jawaban.`;
+                return;
+            }
+
+            const activeName = getTeamDisplayName(activeTeam);
+            if (activeTeam === 'A') {
+                cardA.classList.add('team-active-glow');
+                badgeA.classList.remove('hidden');
+            } else {
+                cardB.classList.add('team-active-glow');
+                badgeB.classList.remove('hidden');
+            }
+
+            if (gamePhase === 'MAIN') {
+                const sisaNyawa = Math.max(0, 3 - strikeCount);
+                pill.textContent = `GILIRAN UTAMA: ${activeName} (Sisa ${sisaNyawa}x Salah)`;
+                pill.className = "text-xs font-extrabold text-red-950 bg-amber-400 border border-yellow-200 px-3 py-1 rounded-lg shadow-xs";
+                phaseBadge.textContent = "FASE UTAMA";
+                helper.innerHTML = `<i class="fas fa-microphone-lines text-amber-400 mr-1"></i> <strong>${activeName}</strong> sedang menjawab. Jika salah 3x, giliran pindah ke tim lawan!`;
+            } else if (gamePhase === 'STEAL') {
+                pill.textContent = `FASE REBUT POIN (STEAL): ${activeName}`;
+                pill.className = "text-xs font-extrabold text-white bg-emerald-600 border border-emerald-300 px-3 py-1 rounded-lg shadow-xs animate-pulse";
+                phaseBadge.textContent = "FASE REBUT POIN";
+                helper.innerHTML = `<i class="fas fa-bolt text-yellow-300 mr-1"></i> <strong>${activeName}</strong> berkesempatan melengkapi <strong>${remainingCount} sisa jawaban</strong> untuk merebut seluruh poin ronde!`;
+            } else if (gamePhase === 'ENDED') {
+                pill.textContent = "RONDE SELESAI";
+                pill.className = "text-xs font-extrabold text-slate-200 bg-slate-800 border border-slate-600 px-3 py-1 rounded-lg";
+                phaseBadge.textContent = "RONDE SELESAI";
+                helper.innerHTML = `<i class="fas fa-check-circle text-emerald-400 mr-1"></i> Ronde ini telah selesai. Klik <strong>Buka Semua</strong> untuk melihat sisa jawaban atau lanjut ke soal berikutnya.`;
+            }
+        }
+
+        // ==========================================
+        // ALGORITMA PENCOCOKAN KETIKAN JAWABAN CERDAS
+        // ==========================================
+        function normalizeText(str) {
+            return str
+                .toLowerCase()
+                .replace(/[^a-z0-9\s]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function findMatchingAnswerIndex(userInput) {
+            const cleanInput = normalizeText(userInput);
+            if (!cleanInput) return { index: -1, alreadyOpen: false };
+
+            const inputWords = cleanInput.split(' ').filter(w => w.length >= 2);
+            const q = surveyQuestions[currentQuestionIndex];
+
+            let bestIndex = -1;
+            let bestScore = 0;
+
+            q.answers.forEach((ans, idx) => {
+                const cleanTarget = normalizeText(ans.text);
+                let matchScore = 0;
+
+                // 1. Kecocokan langsung substring dengan teks jawaban utama
+                if (cleanInput.length >= 3 && (cleanTarget.includes(cleanInput) || cleanInput.includes(cleanTarget))) {
+                    matchScore += 10;
+                }
+
+                // 2. Kecocokan dengan daftar kata kunci (keywords)
+                if (ans.keywords && Array.isArray(ans.keywords)) {
+                    ans.keywords.forEach(kw => {
+                        const cleanKw = normalizeText(kw);
+                        if (cleanInput === cleanKw) {
+                            matchScore += 12;
+                        } else if (cleanInput.includes(cleanKw) || (cleanInput.length >= 4 && cleanKw.includes(cleanInput))) {
+                            matchScore += 7;
+                        } else {
+                            inputWords.forEach(w => {
+                                if (w.length >= 3 && (cleanKw === w || cleanKw.includes(w) || w.includes(cleanKw))) {
+                                    matchScore += 5;
+                                }
+                            });
+                        }
+                    });
+                }
+
+                // 3. Kecocokan kata per kata dengan teks jawaban utama
+                const targetWords = cleanTarget.split(' ').filter(w => w.length >= 3);
+                inputWords.forEach(w => {
+                    if (targetWords.includes(w)) {
+                        matchScore += 4;
+                    }
+                });
+
+                if (matchScore > bestScore) {
+                    bestScore = matchScore;
+                    bestIndex = idx;
+                }
+            });
+
+            if (bestScore >= 5 && bestIndex !== -1) {
+                return {
+                    index: bestIndex,
+                    alreadyOpen: revealedState[bestIndex] === true
+                };
+            }
+
+            return { index: -1, alreadyOpen: false };
+        }
+
+        function submitTypedAnswer(event) {
+            event.preventDefault();
+            const inputEl = document.getElementById('answerInput');
+            const rawValue = inputEl.value.trim();
+
+            if (!rawValue) {
+                showToast("Ketikkan jawaban terlebih dahulu!");
+                inputEl.focus();
+                return;
+            }
+
+            // Jika operator belum memilih tim awal, otomatis set ke Tim A agar alur tidak macet
+            if (!activeTeam) {
+                setActiveTeam('A');
+            }
+
+            const result = findMatchingAnswerIndex(rawValue);
+            inputEl.value = '';
+            inputEl.focus();
+
+            // Kasus 1: Jawaban cocok tetapi sudah terbuka sebelumnya
+            if (result.index !== -1 && result.alreadyOpen) {
+                showToast(`"${surveyQuestions[currentQuestionIndex].answers[result.index].text}" sudah terbuka di papan!`);
+                return;
+            }
+
+            // Kasus 2: Jawaban BENAR dan belum terbuka
+            if (result.index !== -1) {
+                revealSingleAnswerByIndex(result.index, true);
+                return;
+            }
+
+            // Kasus 3: Jawaban SALAH / tidak ada di survei
+            handleWrongTypedAnswer(rawValue);
+        }
+
+        function revealSingleAnswerByIndex(idx, fromTypedInput = false) {
+            const q = surveyQuestions[currentQuestionIndex];
+            if (idx < 0 || idx >= q.answers.length || revealedState[idx]) return;
+
+            revealedState[idx] = true;
+            const card = document.getElementById(`answer-card-${idx}`);
+            if (card) card.classList.add('revealed');
+
+            roundBank += q.answers[idx].points;
+            updateRoundBankUI();
+            playDingSound();
+
+            const remainingCount = revealedState.filter(r => !r).length;
+
+            // Cek apakah SEMUA jawaban pada soal ini telah berhasil dibuka
+            if (remainingCount === 0) {
+                const winnerTeam = activeTeam || primaryTeam || 'A';
+                const winnerName = getTeamDisplayName(winnerTeam);
+                gamePhase = 'ENDED';
+                updateTurnUI();
+
+                setTimeout(() => {
+                    if (roundBank > 0) {
+                        awardPoints(winnerTeam, true);
+                        showToast(`LUAR BIASA! Semua jawaban terjawab! +${document.getElementById(winnerTeam === 'A' ? 'teamAScore' : 'teamBScore').textContent ? '' : ''}Poin otomatis masuk ke ${winnerName}!`);
+                    }
+                }, 750);
+                return;
+            }
+
+            // Jika sedang dalam FASE STEAL (Tim Kedua), masih ada sisa jawaban yang harus diselesaikan
+            if (gamePhase === 'STEAL' && fromTypedInput) {
+                showToast(`BENAR! Masih ada ${remainingCount} sisa jawaban lagi untuk merebut semua poin!`);
+            }
+
+            updateTurnUI();
+        }
+
+        function handleWrongTypedAnswer(wrongText) {
+            // Jika sedang di FASE UTAMA (Tim Pertama bermain)
+            if (gamePhase === 'MAIN' || gamePhase === 'SELECT') {
+                if (!activeTeam) setActiveTeam('A');
+                strikeCount++;
+                updateMiniStrikesUI();
+                showBigStrikeOverlay(strikeCount);
+                playBuzzerSound();
+
+                if (strikeCount >= 3) {
+                    // Sudah 3 kali salah -> otomatis lempar giliran ke tim lawan (FASE STEAL)
+                    const firstTeam = activeTeam;
+                    const secondTeam = firstTeam === 'A' ? 'B' : 'A';
+                    primaryTeam = firstTeam;
+                    activeTeam = secondTeam;
+                    gamePhase = 'STEAL';
+
+                    setTimeout(() => {
+                        playSwitchTurnSound();
+                        updateTurnUI();
+                        showToast(`3X SALAH! Giliran berpindah ke ${getTeamDisplayName(secondTeam)} untuk melengkapi sisa jawaban & merebut poin!`);
+                    }, 1400);
+                } else {
+                    updateTurnUI();
+                    showToast(`Salah (${strikeCount}/3)! "${wrongText}" tidak ada dalam hasil survei.`);
+                }
+            } 
+            // Jika sedang di FASE STEAL (Tim Kedua gagal melengkapi sisa jawaban)
+            else if (gamePhase === 'STEAL') {
+                showBigStrikeOverlay(1);
+                playBuzzerSound();
+
+                const defenderTeam = primaryTeam || (activeTeam === 'A' ? 'B' : 'A');
+                const defenderName = getTeamDisplayName(defenderTeam);
+                gamePhase = 'ENDED';
+                updateTurnUI();
+
+                setTimeout(() => {
+                    if (roundBank > 0) {
+                        awardPoints(defenderTeam, true);
+                        showToast(`Gagal merebut poin! Seluruh poin ronde otomatis diamankan oleh ${defenderName}!`);
+                    } else {
+                        showToast(`Jawaban salah! Ronde berakhir.`);
+                    }
+                }, 1400);
+            }
+        }
+
+        // ==========================================
+        // LOGIKA RENDER & INTERAKSI KUIS
+        // ==========================================
+        function initGame() {
+            const selector = document.getElementById('questionSelector');
+            selector.innerHTML = '';
+            surveyQuestions.forEach((q, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.textContent = `Soal ${idx + 1}: ${q.category}`;
+                selector.appendChild(opt);
+            });
+            loadQuestion(0);
+        }
+
+        function loadQuestion(index) {
+            currentQuestionIndex = index;
+            const q = surveyQuestions[index];
+            
+            // Reset state ronde & giliran
+            roundBank = 0;
+            strikeCount = 0;
+            activeTeam = null;
+            primaryTeam = null;
+            gamePhase = 'SELECT';
+            revealedState = new Array(q.answers.length).fill(false);
+            prePeekRevealedState = null;
+            isAllAnswersPeeked = false;
+            updateToggleAllButtonUI();
+            updateRoundBankUI();
+            updateMiniStrikesUI();
+
+            // Bersihkan input ketikan
+            const ansInput = document.getElementById('answerInput');
+            if (ansInput) ansInput.value = '';
+
+            // Update Header Soal
+            document.getElementById('questionCounter').textContent = `SOAL ${index + 1} / ${surveyQuestions.length}`;
+            document.getElementById('questionCategory').textContent = `Topik: ${q.category}`;
+            document.getElementById('questionSelector').value = index;
+            
+            // Update Teks Soal
+            const qTextEl = document.getElementById('questionText');
+            qTextEl.dataset.fullText = q.question;
+            if (isQuestionHidden) {
+                qTextEl.innerHTML = `<span class="text-amber-400/70 italic text-base"><i class="fas fa-eye-slash mr-2"></i>Pertanyaan disembunyikan (Dibacakan oleh Host/MC)</span>`;
+            } else {
+                qTextEl.textContent = q.question;
+            }
+
+            // Update Tombol Navigasi
+            document.getElementById('btnPrev').disabled = index === 0;
+            document.getElementById('btnNext').disabled = index === surveyQuestions.length - 1;
+
+            // Render Kartu Jawaban
+            const grid = document.getElementById('answersGrid');
+            grid.innerHTML = '';
+
+            const half = Math.ceil(q.answers.length / 2);
+
+            q.answers.forEach((ans, idx) => {
+                const cardWrapper = document.createElement('div');
+                cardWrapper.className = 'card-container';
+                cardWrapper.id = `answer-card-${idx}`;
+                
+                const desktopOrder = idx < half ? (idx * 2) : ((idx - half) * 2 + 1);
+                cardWrapper.style.order = desktopOrder;
+
+                cardWrapper.onclick = () => toggleAnswer(idx);
+
+                cardWrapper.innerHTML = `
+                    <div class="card-inner">
+                        <!-- Sisi Tertutup -->
+                        <div class="card-front">
+                            <div class="number-badge">${idx + 1}</div>
+                        </div>
+                        <!-- Sisi Terbuka -->
+                        <div class="card-back">
+                            <div class="flex items-center gap-2.5 pr-2 overflow-hidden">
+                                <span class="text-amber-400 font-extrabold text-sm sm:text-base shrink-0">${idx + 1}.</span>
+                                <span class="font-bold text-white text-xs sm:text-sm md:text-base text-left leading-tight line-clamp-2 uppercase">
+                                    ${ans.text}
+                                </span>
+                            </div>
+                            <div class="points-box shrink-0">
+                                ${ans.points}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(cardWrapper);
+            });
+
+            updateTurnUI();
+        }
+
+        function toggleAnswer(idx) {
+            const q = surveyQuestions[currentQuestionIndex];
+            if (idx < 0 || idx >= q.answers.length) return;
+
+            // Jika operator mengubah kartu satuan saat mode intip semua aktif, keluar dari mode intip
+            if (isAllAnswersPeeked) {
+                isAllAnswersPeeked = false;
+                prePeekRevealedState = null;
+                updateToggleAllButtonUI();
+            }
+
+            const isCurrentlyOpen = revealedState[idx];
+            if (!isCurrentlyOpen) {
+                revealSingleAnswerByIndex(idx, false);
+            } else {
+                const card = document.getElementById(`answer-card-${idx}`);
+                revealedState[idx] = false;
+                card.classList.remove('revealed');
+                roundBank = Math.max(0, roundBank - q.answers[idx].points);
+                updateRoundBankUI();
+                updateTurnUI();
+            }
+        }
+
+        function updateToggleAllButtonUI() {
+            const btn = document.getElementById('btnToggleAllAnswers');
+            if (!btn) return;
+            if (isAllAnswersPeeked) {
+                btn.innerHTML = `<i class="fas fa-eye-slash"></i> <span>Tutup Semua Jawaban</span>`;
+                btn.className = "px-3.5 py-2.5 bg-amber-500 hover:bg-amber-400 text-red-950 border border-yellow-200 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 transition cursor-pointer shadow-md";
+            } else {
+                btn.innerHTML = `<i class="fas fa-eye"></i> <span>Buka Semua Jawaban</span>`;
+                btn.className = "px-3.5 py-2.5 bg-amber-600/25 hover:bg-amber-600/45 text-amber-300 border border-amber-500/50 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition cursor-pointer";
+            }
+        }
+
+        function toggleAllAnswers() {
+            const q = surveyQuestions[currentQuestionIndex];
+            const allCurrentlyOpen = revealedState.every(Boolean);
+
+            if (!allCurrentlyOpen) {
+                // Simpan kondisi kartu sebelum semua dibuka agar state kemenangan/poin aman saat ditutup kembali
+                prePeekRevealedState = [...revealedState];
+                isAllAnswersPeeked = true;
+
+                q.answers.forEach((ans, idx) => {
+                    revealedState[idx] = true;
+                    const card = document.getElementById(`answer-card-${idx}`);
+                    if (card) card.classList.add('revealed');
+                });
+
+                playDingSound();
+                updateToggleAllButtonUI();
+                updateTurnUI();
+                showToast("Semua jawaban survei dibuka (Klik lagi untuk menutup kembali)");
+            } else {
+                // Tutup kembali jawaban survei secara rapat ke posisi tertutup (nomor 1-7)
+                revealedState = new Array(q.answers.length).fill(false);
+                q.answers.forEach((ans, idx) => {
+                    const card = document.getElementById(`answer-card-${idx}`);
+                    if (card) card.classList.remove('revealed');
+                });
+
+                isAllAnswersPeeked = false;
+                prePeekRevealedState = null;
+                updateToggleAllButtonUI();
+                updateTurnUI();
+                showToast("Semua jawaban survei ditutup kembali!");
+            }
+        }
+
+        // ==========================================
+        // LAYAR SELEBRASI JUARA (AKHIRI PERMAINAN)
+        // ==========================================
+        function playVictoryFanfare() {
+            try {
+                initAudio();
+                const fanfare = [
+                    { f: 523.25, t: 0.00, d: 0.14 }, // C5
+                    { f: 523.25, t: 0.15, d: 0.14 }, // C5
+                    { f: 523.25, t: 0.30, d: 0.14 }, // C5
+                    { f: 659.25, t: 0.46, d: 0.32 }, // E5
+                    { f: 587.33, t: 0.80, d: 0.18 }, // D5
+                    { f: 659.25, t: 1.00, d: 0.18 }, // E5
+                    { f: 783.99, t: 1.20, d: 0.45 }, // G5
+                    { f: 1046.50, t: 1.70, d: 0.85 } // C6
+                ];
+                fanfare.forEach(n => {
+                    const now = audioCtx.currentTime + n.t;
+                    const osc1 = audioCtx.createOscillator();
+                    const osc2 = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    osc1.type = 'triangle';
+                    osc2.type = 'sine';
+                    osc1.frequency.setValueAtTime(n.f, now);
+                    osc2.frequency.setValueAtTime(n.f * 2, now);
+
+                    gain.gain.setValueAtTime(0.01, now);
+                    gain.gain.exponentialRampToValueAtTime(0.32, now + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + n.d);
+
+                    osc1.connect(gain);
+                    osc2.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc1.start(now);
+                    osc2.start(now);
+                    osc1.stop(now + n.d);
+                    osc2.stop(now + n.d);
+                });
+            } catch (e) {}
+        }
+
+        function spawnConfetti() {
+            const container = document.getElementById('confettiContainer');
+            if (!container) return;
+            container.innerHTML = '';
+            const colors = ['#fde047', '#f59e0b', '#ef4444', '#ffffff', '#fbbf24'];
+
+            for (let i = 0; i < 55; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece rounded-xs';
+                const size = Math.floor(Math.random() * 10) + 6;
+                piece.style.width = `${size}px`;
+                piece.style.height = `${size * 0.6}px`;
+                piece.style.left = `${Math.random() * 100}%`;
+                piece.style.backgroundColor = colors[i % colors.length];
+                piece.style.animationDuration = `${(Math.random() * 2.8 + 2.4).toFixed(2)}s`;
+                piece.style.animationDelay = `${(Math.random() * 2).toFixed(2)}s`;
+                container.appendChild(piece);
+            }
+        }
+
+        function endGameAndShowWinner() {
+            const nameA = getTeamDisplayName('A');
+            const nameB = getTeamDisplayName('B');
+
+            const trophyIcon = document.getElementById('victoryTrophyIcon');
+            const subtitleEl = document.getElementById('victorySubtitle');
+            const winnerNameEl = document.getElementById('victoryWinnerName');
+            const marginTextEl = document.getElementById('victoryMarginText');
+
+            const firstRankEl = document.getElementById('podiumFirstRank');
+            const firstNameEl = document.getElementById('podiumFirstName');
+            const firstScoreEl = document.getElementById('podiumFirstScore');
+
+            const secondRankEl = document.getElementById('podiumSecondRank');
+            const secondNameEl = document.getElementById('podiumSecondName');
+            const secondScoreEl = document.getElementById('podiumSecondScore');
+
+            if (teamAScore === teamBScore) {
+                // Kasus Skor Seri / Imbang
+                trophyIcon.className = 'fas fa-handshake text-5xl sm:text-6xl text-red-950 drop-shadow';
+                subtitleEl.textContent = 'HASIL SERI / IMBANG';
+                winnerNameEl.textContent = `${nameA} & ${nameB}`;
+                marginTextEl.textContent = `Kedua tim sama-sama tangguh dengan perolehan ${teamAScore} poin!`;
+
+                firstRankEl.innerHTML = `<i class="fas fa-star text-yellow-300 mr-1"></i> SERI / IMBANG`;
+                firstNameEl.textContent = nameA;
+                firstScoreEl.textContent = teamAScore;
+
+                secondRankEl.innerHTML = `<i class="fas fa-star text-amber-400 mr-1"></i> SERI / IMBANG`;
+                secondNameEl.textContent = nameB;
+                secondScoreEl.textContent = teamBScore;
+            } else {
+                // Menentukan Juara 1 dan Runner-Up berdasarkan poin terbanyak
+                const isAWinner = teamAScore > teamBScore;
+                const winName = isAWinner ? nameA : nameB;
+                const winScore = isAWinner ? teamAScore : teamBScore;
+                const loseName = isAWinner ? nameB : nameA;
+                const loseScore = isAWinner ? teamBScore : teamAScore;
+                const diff = winScore - loseScore;
+
+                trophyIcon.className = 'fas fa-trophy text-5xl sm:text-6xl text-red-950 drop-shadow';
+                subtitleEl.textContent = 'JUARA FAMILY 100 PERKADERAN IMM';
+                winnerNameEl.textContent = winName;
+                marginTextEl.textContent = `Menang meyakinkan dengan selisih ${diff} poin atas ${loseName}!`;
+
+                firstRankEl.innerHTML = `<i class="fas fa-crown text-yellow-300 mr-1"></i> JUARA 1`;
+                firstNameEl.textContent = winName;
+                firstScoreEl.textContent = winScore;
+
+                secondRankEl.innerHTML = `<i class="fas fa-medal text-amber-400 mr-1"></i> RUNNER-UP`;
+                secondNameEl.textContent = loseName;
+                secondScoreEl.textContent = loseScore;
+            }
+
+            spawnConfetti();
+            document.getElementById('victoryScreen').classList.remove('hidden');
+            playVictoryFanfare();
+        }
+
+        function closeVictoryScreen() {
+            document.getElementById('victoryScreen').classList.add('hidden');
+            document.getElementById('confettiContainer').innerHTML = '';
+        }
+
+        function resetFullGame() {
+            teamAScore = 0;
+            teamBScore = 0;
+            document.getElementById('teamAScore').textContent = '0';
+            document.getElementById('teamBScore').textContent = '0';
+            closeVictoryScreen();
+            loadQuestion(0);
+            showToast("Permainan direset ke Soal 1 dengan skor 0 - 0!");
+        }
+
+        function updateRoundBankUI() {
+            document.getElementById('roundBank').textContent = roundBank;
+        }
+
+        // ==========================================
+        // FITUR STRIKE (TANDA SILANG MERAH BESAR)
+        // ==========================================
+        let strikeTimeout = null;
+
+        function showBigStrikeOverlay(count) {
+            const overlay = document.getElementById('strikeOverlay');
+            const container = document.getElementById('strikeContainer');
+            container.innerHTML = '';
+
+            for (let i = 0; i < count; i++) {
+                const xBox = document.createElement('div');
+                xBox.className = 'w-28 h-28 sm:w-44 sm:h-44 rounded-3xl bg-red-600 border-8 border-white shadow-[0_0_50px_rgba(220,38,38,0.95)] flex items-center justify-center animate-strike';
+                xBox.innerHTML = `<i class="fas fa-times text-white text-7xl sm:text-9xl drop-shadow-lg"></i>`;
+                container.appendChild(xBox);
+            }
+
+            overlay.classList.remove('hidden');
+
+            if (strikeTimeout) clearTimeout(strikeTimeout);
+            strikeTimeout = setTimeout(() => {
+                overlay.classList.add('hidden');
+            }, 1350);
+        }
+
+        // Dipanggil jika operator menekan tombol SALAH (X) manual atau shortcut X
+        function triggerStrike() {
+            if (gamePhase === 'STEAL') {
+                handleWrongTypedAnswer("Jawaban lisan salah");
+                return;
+            }
+            strikeCount = strikeCount >= 3 ? 1 : strikeCount + 1;
+            updateMiniStrikesUI();
+            showBigStrikeOverlay(strikeCount);
+            playBuzzerSound();
+
+            if (strikeCount >= 3 && activeTeam) {
+                const firstTeam = activeTeam;
+                const secondTeam = firstTeam === 'A' ? 'B' : 'A';
+                primaryTeam = firstTeam;
+                activeTeam = secondTeam;
+                gamePhase = 'STEAL';
+                setTimeout(() => {
+                    playSwitchTurnSound();
+                    updateTurnUI();
+                    showToast(`3X SALAH! Giliran berpindah ke ${getTeamDisplayName(secondTeam)} untuk merebut poin!`);
+                }, 1400);
+            } else {
+                updateTurnUI();
+            }
+        }
+
+        function resetStrikes() {
+            strikeCount = 0;
+            updateMiniStrikesUI();
+            updateTurnUI();
+            showToast("Indikator salah (X) direset");
+        }
+
+        function updateMiniStrikesUI() {
+            for (let i = 1; i <= 3; i++) {
+                const el = document.getElementById(`miniStrike${i}`);
+                if (i <= strikeCount) {
+                    el.className = 'w-5 h-5 sm:w-6 sm:h-6 rounded bg-red-600 border border-white text-white font-black text-xs sm:text-sm flex items-center justify-center shadow-md';
+                } else {
+                    el.className = 'w-5 h-5 sm:w-6 sm:h-6 rounded bg-red-950/60 border border-red-900 text-red-500/30 font-black text-xs sm:text-sm flex items-center justify-center';
+                }
+            }
+        }
+
+        // ==========================================
+        // MANAJEMEN POIN TIM & EDIT MANUAL
+        // ==========================================
+        function awardPoints(team, silentToast = false) {
+            if (roundBank <= 0) {
+                if (!silentToast) showToast("Poin ronde masih 0! Buka jawaban terlebih dahulu.");
+                return;
+            }
+            const earned = roundBank;
+            if (team === 'A') {
+                teamAScore += earned;
+                document.getElementById('teamAScore').textContent = teamAScore;
+                if (!silentToast) {
+                    const nameA = document.getElementById('teamAName').value || 'TIM A';
+                    showToast(`+${earned} Poin diberikan kepada ${nameA}!`);
+                }
+            } else {
+                teamBScore += earned;
+                document.getElementById('teamBScore').textContent = teamBScore;
+                if (!silentToast) {
+                    const nameB = document.getElementById('teamBName').value || 'TIM B';
+                    showToast(`+${earned} Poin diberikan kepada ${nameB}!`);
+                }
+            }
+            roundBank = 0;
+            updateRoundBankUI();
+            playWinRoundSound();
+        }
+
+        function openEditScore(team) {
+            editingTeam = team;
+            const modal = document.getElementById('editScoreModal');
+            const title = document.getElementById('editScoreTitle');
+            const input = document.getElementById('manualScoreInput');
+
+            if (team === 'A') {
+                title.textContent = `Edit Skor: ${document.getElementById('teamAName').value}`;
+                input.value = teamAScore;
+            } else {
+                title.textContent = `Edit Skor: ${document.getElementById('teamBName').value}`;
+                input.value = teamBScore;
+            }
+            modal.classList.remove('hidden');
+            input.focus();
+            input.select();
+        }
+
+        function saveManualScore() {
+            const val = parseInt(document.getElementById('manualScoreInput').value, 10);
+            const cleanScore = isNaN(val) ? 0 : val;
+            if (editingTeam === 'A') {
+                teamAScore = cleanScore;
+                document.getElementById('teamAScore').textContent = teamAScore;
+            } else if (editingTeam === 'B') {
+                teamBScore = cleanScore;
+                document.getElementById('teamBScore').textContent = teamBScore;
+            }
+            toggleModal('editScoreModal');
+            showToast("Skor tim berhasil diperbarui!");
+        }
+
+        // ==========================================
+        // NAVIGASI & UTILITAS UI
+        // ==========================================
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                loadQuestion(currentQuestionIndex - 1);
+            }
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIndex < surveyQuestions.length - 1) {
+                loadQuestion(currentQuestionIndex + 1);
+            }
+        }
+
+        function jumpToQuestion(val) {
+            const idx = parseInt(val, 10);
+            if (!isNaN(idx)) {
+                loadQuestion(idx);
+            }
+        }
+
+        function toggleQuestionVisibility() {
+            isQuestionHidden = !isQuestionHidden;
+            const qTextEl = document.getElementById('questionText');
+            const btn = document.getElementById('toggleQBtn');
+            
+            if (isQuestionHidden) {
+                qTextEl.innerHTML = `<span class="text-amber-400/70 italic text-base"><i class="fas fa-eye-slash mr-2"></i>Pertanyaan disembunyikan (Dibacakan oleh Host/MC)</span>`;
+                btn.innerHTML = `<i class="fas fa-eye"></i> <span>Tampilkan Teks Soal</span>`;
+            } else {
+                qTextEl.textContent = qTextEl.dataset.fullText;
+                btn.innerHTML = `<i class="fas fa-eye-slash"></i> <span>Sembunyikan Teks Soal</span>`;
+            }
+        }
+
+        function toggleModal(modalId) {
+            const el = document.getElementById(modalId);
+            el.classList.toggle('hidden');
+        }
+
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {
+                    showToast("Browser memblokir mode layar penuh otomatis");
+                });
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toastNotification');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2400);
+        }
+
+        // ==========================================
+        // KEYBOARD SHORTCUTS UNTUK OPERATOR
+        // ==========================================
+        document.addEventListener('keydown', (e) => {
+            // Abaikan shortcut jika sedang mengetik nama tim atau edit skor
+            if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') {
+                if (e.key === 'Enter' && document.activeElement.id === 'manualScoreInput') {
+                    saveManualScore();
+                }
+                return;
+            }
+
+            const key = e.key.toLowerCase();
+
+            // Angka 1 - 7 untuk membuka jawaban
+            if (key >= '1' && key <= '7') {
+                const ansIndex = parseInt(key, 10) - 1;
+                toggleAnswer(ansIndex);
+            } else if (key === 'x') {
+                triggerStrike();
+            } else if (key === 'c') {
+                resetStrikes();
+            } else if (key === 'a') {
+                awardPoints('A');
+            } else if (key === 'b') {
+                awardPoints('B');
+            } else if (e.key === 'ArrowRight') {
+                nextQuestion();
+            } else if (e.key === 'ArrowLeft') {
+                prevQuestion();
+            }
+        });
+
+        // Mulai aplikasi saat halaman dimuat
+        window.onload = initGame;
+    </script>
+</body>
+</html>
